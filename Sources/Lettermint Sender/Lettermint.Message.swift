@@ -1,10 +1,12 @@
-#if Email
+#if Mail
     import Byte
+    import IETF_RFC_5322
     public import Email
     public import Lettermint
+    public import Mail
 
     extension Lettermint.Message {
-        public init(_ letter: Email) throws(Email.Undelivered) {
+        public init(_ letter: Email) throws(Mail.Undelivered) {
             let text: String?
             let html: String?
             switch letter.body {
@@ -17,15 +19,26 @@
                 html = String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
 
             case .multipart:
-                throw Email.Undelivered("Lettermint takes a text or an HTML body, not a multipart one")
+                guard let plain = letter.body.text(of: "plain") else { throw .unsupported(.attachments) }
+                guard let markup = letter.body.text(of: "html") else { throw .unsupported(.attachments) }
+                text = plain
+                html = markup
+            }
+            var headers: [String: String] = [:]
+            for header in letter.additionalHeaders {
+                let name = header.name.description
+                guard headers.updateValue(header.value.description, forKey: name) == nil else { throw .unsupported(.headers) }
             }
             self.init(
                 from: letter.from.description,
                 to: letter.to.map(\.description),
+                cc: letter.cc.map { $0.map(\.description) },
+                bcc: letter.bcc.map { $0.map(\.description) },
+                replyTo: letter.replyTo.map { [$0.description] },
                 subject: letter.subject,
                 text: text,
                 html: html,
-                replyTo: letter.replyTo.map { [$0.description] }
+                headers: headers.isEmpty ? nil : headers
             )
         }
     }

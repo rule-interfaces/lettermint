@@ -9,6 +9,8 @@ extension Lettermint {
     @frozen public struct API: API.Interface, Sendable {
         public protocol Interface {
             func send(_ message: Lettermint.Message) async throws(Lettermint.Failure)
+
+            func sendBatch(_ messages: [Lettermint.Message]) async throws(Lettermint.Failure) -> [Lettermint.Delivery]
         }
     }
 }

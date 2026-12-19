@@ -6,6 +6,7 @@
     import IETF_RFC_5322
     import IETF_RFC_9110
     import Lettermint_Sender
+    import Mail
     import Testing
 
     extension Allocations {
@@ -21,19 +22,19 @@
             let network = HTTP.Client { _ throws(HTTP.Client.Error) in
                 IETF.RFC.`9110`.Message.Response(status: .init(202), headers: [], content: [])
             }
-            let api = Lettermint.API(send: { _ throws(Lettermint.Failure) in })
-            let sender = Lettermint.Sender(api)
+            let api = Lettermint.API(send: { _ throws(Lettermint.Failure) in }, sendBatch: { _ throws(Lettermint.Failure) in [] })
+            let sender = Mail.Sender.lettermint(api)
             Self.record("Lettermint.Message.init(_:)", expected: 4) {
-                do throws(Email.Undelivered) {
+                do throws(Mail.Undelivered) {
                     Benchmark.consume(try Lettermint.Message(letter))
                 } catch {}
             }
-            Self.record("Lettermint.Sender.init(_:)", expected: 0) { Benchmark.consume(Lettermint.Sender(api)) }
-            Self.record("Lettermint.Sender.init(token:client:)", expected: 20) {
-                Benchmark.consume(Lettermint.Sender(token: "secret", client: network))
+            Self.record("Mail.Sender.lettermint(_:)", expected: 0) { Benchmark.consume(Mail.Sender.lettermint(api)) }
+            Self.record("Mail.Sender.lettermint(token:client:)", expected: 20) {
+                Benchmark.consume(Mail.Sender.lettermint(token: "secret", client: network))
             }
-            Self.record("Lettermint.Sender.send(_:)", expected: 5) {
-                do throws(Email.Undelivered) {
+            Self.record("Mail.Sender.send(_:)", expected: 5) {
+                do throws(Mail.Undelivered) {
                     try await sender.send(letter)
                 } catch {}
             }

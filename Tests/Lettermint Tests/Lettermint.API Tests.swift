@@ -21,7 +21,7 @@ extension Lettermint.API {
 }
 
 extension Lettermint.API.Test.Unit {
-    static let message = Lettermint.Message(from: "sender@example.com", to: ["person@example.com"], subject: "Code: 1234", text: "Hello.", replyTo: ["help@example.com"])
+    static let message = Lettermint.Message(from: "sender@example.com", to: ["person@example.com"], replyTo: ["help@example.com"], subject: "Code: 1234", text: "Hello.")
 
     @Test
     func `a send is printed as a POST of the message as JSON`() throws {
@@ -32,7 +32,7 @@ extension Lettermint.API.Test.Unit {
         #expect(try Lettermint.API.Laws.reads(.send(Self.message)))
         #expect(
             String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
-                == #"{"from":"sender@example.com","to":["person@example.com"],"subject":"Code: 1234","text":"Hello.","reply_to":["help@example.com"]}"#
+                == #"{"from":"sender@example.com","to":["person@example.com"],"reply_to":["help@example.com"],"subject":"Code: 1234","text":"Hello."}"#
         )
     }
 

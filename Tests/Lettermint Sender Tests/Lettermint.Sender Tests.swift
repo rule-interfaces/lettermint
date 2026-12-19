@@ -1,4 +1,4 @@
-#if Email
+#if Mail
     import Byte
     import Email
     import HTTP
@@ -6,6 +6,7 @@
     import IETF_RFC_5322
     import IETF_RFC_9110
     import Lettermint_Sender
+    import Mail
     import Synchronization
     import Testing
 
@@ -35,7 +36,7 @@
         @Test
         func `a text letter is posted as JSON to Lettermint with the token`() async throws {
             let seen = Seen()
-            try await Lettermint.Sender(token: "secret", client: Self.answering(202, into: seen)).send(Self.letter())
+            try await Mail.Sender.lettermint(token: "secret", client: Self.answering(202, into: seen)).send(Self.letter())
             let request = try #require(seen.requests.withLock { $0.first })
             #expect(request.method == .post)
             #expect(request.headers.contains { $0.name.description.lowercased() == "x-lettermint-token" && $0.value.description == "secret" })
@@ -46,9 +47,62 @@
         @Test
         func `an answer outside 2xx leaves the letter undelivered`() async throws {
             let seen = Seen()
-            await #expect(throws: Email.Undelivered.self) {
-                try await Lettermint.Sender(token: "secret", client: Self.answering(422, into: seen)).send(Self.letter())
+            await #expect(throws: Mail.Undelivered.refused) {
+                try await Mail.Sender.lettermint(token: "secret", client: Self.answering(422, into: seen)).send(Self.letter())
             }
+        }
+        @Test
+        func `cc, bcc, reply-to and headers reach the message`() throws {
+            let letter = try Email(
+                to: [Email.Address("person@example.com")],
+                from: Email.Address("sender@example.com"),
+                replyTo: Email.Address("help@example.com"),
+                cc: [Email.Address("cc@example.com")],
+                bcc: [Email.Address("bcc@example.com")],
+                date: IETF.RFC.`5322`.DateTime(secondsSinceEpoch: 1_609_459_200),
+                subject: "Code: 1234",
+                body: .text("Hello."),
+                additionalHeaders: [IETF.RFC.`5322`.Header("X-Topic: login")]
+            )
+            let message = try Lettermint.Message(letter)
+            #expect(message.cc == ["cc@example.com"])
+            #expect(message.bcc == ["bcc@example.com"])
+            #expect(message.replyTo == ["help@example.com"])
+            #expect(message.headers == ["X-Topic": "login"])
+        }
+
+        @Test
+        func `a text and an HTML body travel together`() throws {
+            let letter = try Email(
+                to: [Email.Address("person@example.com")],
+                from: Email.Address("sender@example.com"),
+                subject: "Code: 1234",
+                text: "Hello.",
+                html: "<p>Hello.</p>",
+                date: IETF.RFC.`5322`.DateTime(secondsSinceEpoch: 1_609_459_200)
+            )
+            let message = try Lettermint.Message(letter)
+            #expect(message.text == "Hello.")
+            #expect(message.html == "<p>Hello.</p>")
+        }
+
+        @Test
+        func `a batch is one call and answers one result per letter`() async throws {
+            let seen = Seen()
+            let sender = Mail.Sender.lettermint(
+                token: "secret",
+                client: HTTP.Client { request throws(HTTP.Client.Error) in
+                    seen.requests.withLock { $0.append(request) }
+                    let body = Array(#"[{"message_id":"a","status":"pending"},{"error":"no"}]"#.utf8.map(Byte.init(bitPattern:)))
+                    return IETF.RFC.`9110`.Message.Response(status: .init(202), headers: [], content: body)
+                }
+            )
+            let results = try await sender.send([Self.letter(), Self.letter()])
+            #expect(seen.requests.withLock { $0.count } == 1)
+            #expect(seen.requests.withLock { $0.first.map { String(describing: $0.target).contains("v1/send/batch") } } == true)
+            #expect(results.count == 2)
+            #expect((try? results[0].get()) != nil)
+            #expect((try? results[1].get()) == nil)
         }
     }
 #endif

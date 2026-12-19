@@ -19,7 +19,7 @@ let package = Package(
     ],
     traits: [
         .trait(name: "HTTPClient", description: "Lettermint HTTP Client: the origin and the token header over http-client"),
-        .trait(name: "Email", description: "Lettermint Sender: an Email.Sender of email over the interface", enabledTraits: ["HTTPClient"]),
+        .trait(name: "Mail", description: "Lettermint Sender: a Mail.Sender of mail over the interface", enabledTraits: ["HTTPClient"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
@@ -33,6 +33,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Macros", "Syntax"]),
         .package(url: "https://github.com/rule-codes/email", branch: "main"),
+        .package(url: "https://github.com/rule-codes/mail", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-5322", branch: "main"),
@@ -70,13 +71,14 @@ let package = Package(
             dependencies: [
                 .target(name: "Lettermint"),
                 .target(name: "Lettermint HTTP Client"),
-                .product(name: "Email Sending", package: "email"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Email", package: "email"),
-                .product(name: "HTTP", package: "http"),
-                .product(name: "HTTP Client", package: "http-client"),
-                .product(name: "HTTP Client Interface", package: "http-client"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Mail", package: "mail", condition: .when(traits: ["Mail"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Mail"])),
+                .product(name: "Email", package: "email", condition: .when(traits: ["Mail"])),
+                .product(name: "IETF RFC 5322", package: "ietf-rfc-5322", condition: .when(traits: ["Mail"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Mail"])),
+                .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["Mail"])),
+                .product(name: "HTTP Client Interface", package: "http-client", condition: .when(traits: ["Mail"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Mail"])),
             ]
         ),
         .target(
