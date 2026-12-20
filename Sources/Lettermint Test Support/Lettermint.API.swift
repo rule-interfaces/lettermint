@@ -10,7 +10,7 @@ extension Lettermint.API {
                 }
                 sent.record(input.message)
             },
-            sendBatch: { input throws(Lettermint.Failure) in
+            batch: { input throws(Lettermint.Failure) in
                 guard input.messages.count <= 500 else { throw .refused(.unprocessableContent) }
                 for message in input.messages { sent.record(message) }
                 return input.messages.map { _ in Lettermint.Delivery(status: "pending") }

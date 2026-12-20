@@ -28,7 +28,7 @@
             do throws(IETF.RFC.`9110`.Field.Error) {
                 return lettermint(Lettermint.API(over: try Lettermint.client(token: Lettermint.Token(token), over: client)))
             } catch {
-                return lettermint(Lettermint.API(send: { _ throws(Lettermint.Failure) in throw .unreachable }, sendBatch: { _ throws(Lettermint.Failure) in throw .unreachable }))
+                return lettermint(Lettermint.API(send: { _ throws(Lettermint.Failure) in throw .unreachable }, batch: { _ throws(Lettermint.Failure) in throw .unreachable }))
             }
         }
     }
@@ -60,7 +60,7 @@
                 let chunk = Array(batch[start..<min(start + limit, batch.count)])
                 start += limit
                 do throws(Lettermint.Failure) {
-                    let deliveries = try await api.sendBatch(chunk.map(\.message))
+                    let deliveries = try await api.batch(chunk.map(\.message))
                     for (offset, entry) in chunk.enumerated() {
                         results[entry.index] =
                             offset < deliveries.count && deliveries[offset].error == nil ? .success(()) : .failure(.refused)

@@ -26,7 +26,7 @@
         func `the client sends to Lettermint's origin with the token, and the router reads the request back as the same message`() async throws {
             let asked = Mutex<[HTTP.Router.Request]>([])
             let received = Mutex<[Lettermint.Message]>([])
-            let fake = Lettermint.API(send: { input in received.withLock { $0.append(input.message) } }, sendBatch: { _ in [] })
+            let fake = Lettermint.API(send: { input in received.withLock { $0.append(input.message) } }, batch: { _ in [] })
             let network = HTTP.Client.answered { request in
                 asked.withLock { $0.append(request) }
                 return await HTTP.answer(request, with: fake)

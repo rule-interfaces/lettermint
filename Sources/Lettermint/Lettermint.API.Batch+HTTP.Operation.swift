@@ -5,7 +5,7 @@ public import HTTP_Router_JSON
 import IETF_RFC_9110
 public import JSON
 
-extension Lettermint.API.SendBatch: HTTP.Operation {
+extension Lettermint.API.Batch: HTTP.Operation {
     public static var route: HTTP.Route<Input> {
         .post
         "v1/send/batch"

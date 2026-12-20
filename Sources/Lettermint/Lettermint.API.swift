@@ -10,7 +10,7 @@ extension Lettermint {
         public protocol Interface {
             func send(_ message: Lettermint.Message) async throws(Lettermint.Failure)
 
-            func sendBatch(_ messages: [Lettermint.Message]) async throws(Lettermint.Failure) -> [Lettermint.Delivery]
+            func batch(_ messages: [Lettermint.Message]) async throws(Lettermint.Failure) -> [Lettermint.Delivery]
         }
     }
 }

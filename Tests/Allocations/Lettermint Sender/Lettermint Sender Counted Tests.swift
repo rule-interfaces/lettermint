@@ -22,7 +22,7 @@
             let network = HTTP.Client { _ throws(HTTP.Client.Error) in
                 IETF.RFC.`9110`.Message.Response(status: .init(202), headers: [], content: [])
             }
-            let api = Lettermint.API(send: { _ throws(Lettermint.Failure) in }, sendBatch: { _ throws(Lettermint.Failure) in [] })
+            let api = Lettermint.API(send: { _ throws(Lettermint.Failure) in }, batch: { _ throws(Lettermint.Failure) in [] })
             let sender = Mail.Sender.lettermint(api)
             Self.record("Lettermint.Message.init(_:)", expected: 4) {
                 do throws(Mail.Undelivered) {
