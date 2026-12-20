@@ -1,11 +1,11 @@
 #if Mail
-    public import HTTP
-    public import HTTP_Client
+    import HTTP
+    import HTTP_Client
     import HTTP_Client_Interface
     import IETF_RFC_9110
-    public import Lettermint
+    import Lettermint
     import Lettermint_HTTP_Client
-    public import Mail
+    import Mail
 
     extension Mail.Undelivered {
         init(_ failure: Lettermint.Failure) {
