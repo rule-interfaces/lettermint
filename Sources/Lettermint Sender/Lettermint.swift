@@ -7,41 +7,6 @@
     import Lettermint_HTTP_Client
     public import Mail
 
-    extension Mail.Sender {
-        public static func lettermint(_ api: Lettermint.API) -> Mail.Sender {
-            Mail.Sender(
-                sendLetter: { input throws(Mail.Undelivered) in
-                    let message = try Lettermint.Message(input.letter)
-                    do throws(Lettermint.Failure) {
-                        try await api.send(message)
-                    } catch {
-                        throw Mail.Undelivered(error)
-                    }
-                },
-                sendLetters: { input in
-                    await Lettermint.deliver(input.letters, over: api)
-                }
-            )
-        }
-
-        public static func lettermint(token: String, client: HTTP.Client) -> Mail.Sender {
-            do throws(IETF.RFC.`9110`.Field.Error) {
-                return lettermint(Lettermint.API(over: try Lettermint.client(token: Lettermint.Token(token), over: client)))
-            } catch {
-                return lettermint(Lettermint.API(send: { _ throws(Lettermint.Failure) in throw .unreachable }, batch: { _ throws(Lettermint.Failure) in throw .unreachable }))
-            }
-        }
-    }
-
-    extension Mail.Undelivered {
-        init(_ failure: Lettermint.Failure) {
-            switch failure {
-            case .refused(let status): self = status.isClientError && status.code != 429 ? .refused : .unavailable
-            case .unreachable, .unreadable: self = .unavailable
-            }
-        }
-    }
-
     extension Lettermint {
         static let limit = 500
 
