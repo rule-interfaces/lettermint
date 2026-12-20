@@ -10,7 +10,7 @@
     import Testing
 
     extension Allocations {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Sender of a text letter`() async throws {
             let letter = try Email(
                 to: [Email.Address("person@example.com")],

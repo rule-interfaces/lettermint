@@ -33,7 +33,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a text letter is posted as JSON to Lettermint with the token`() async throws {
             let seen = Seen()
             try await Mail.Sender.lettermint(token: "secret", client: Self.answering(202, into: seen)).send(Self.letter())
@@ -44,7 +44,7 @@
             #expect(body == #"{"from":"sender@example.com","to":["person@example.com"],"subject":"Code: 1234","text":"Hello."}"#)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `an answer outside 2xx leaves the letter undelivered`() async throws {
             let seen = Seen()
             await #expect(throws: Mail.Undelivered.refused) {
@@ -86,7 +86,7 @@
             #expect(message.html == "<p>Hello.</p>")
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a batch is one call and answers one result per letter`() async throws {
             let seen = Seen()
             let sender = Mail.Sender.lettermint(

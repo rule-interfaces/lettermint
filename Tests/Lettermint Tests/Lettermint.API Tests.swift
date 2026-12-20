@@ -36,7 +36,7 @@ extension Lettermint.API.Test.Unit {
         )
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a refusal is the status Lettermint answered`() async {
         let lettermint = Lettermint.API(sending: { _ in HTTP.Router.Response(status: .unprocessableContent) })
 
@@ -47,7 +47,7 @@ extension Lettermint.API.Test.Unit {
 extension Lettermint.API.Test.Integration {
     static let message = Lettermint.API.Test.Unit.message
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `the root built over the served fake keeps each message it was sent`() async throws {
         let sent = Interface::Interface.Recording<Lettermint.Message>()
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
@@ -57,7 +57,7 @@ extension Lettermint.API.Test.Integration {
         #expect(sent.calls == [Self.message])
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `the fake refuses a message without a recipient and keeps nothing`() async {
         let sent = Interface::Interface.Recording<Lettermint.Message>()
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
@@ -68,7 +68,7 @@ extension Lettermint.API.Test.Integration {
         #expect(sent.isEmpty)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a message sent through the answer ends as the implementation called directly`() async {
         let lettermint = Lettermint.API.holding(Interface::Interface.Recording())
 
@@ -76,7 +76,7 @@ extension Lettermint.API.Test.Integration {
         #expect(await Lettermint.API.Laws.answers(Lettermint.Message(from: "sender@example.com", to: ["person@example.com"], subject: "Empty"), as: lettermint))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `the recording double of the root records each call as the root's call`() async throws {
         let recording = Interface::Interface.Recording<Lettermint.API.Call>()
         let lettermint = Lettermint.API(answering: Interface::Interface.Recorded(Lettermint.API.holding(Interface::Interface.Recording()), in: recording))
