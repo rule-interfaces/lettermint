@@ -101,8 +101,14 @@
             #expect(seen.requests.withLock { $0.count } == 1)
             #expect(seen.requests.withLock { $0.first.map { String(describing: $0.target).contains("v1/send/batch") } } == true)
             #expect(results.count == 2)
-            #expect((try? results[0].get()) != nil)
-            #expect((try? results[1].get()) == nil)
+            var succeeded: [Bool] = []
+            for result in results {
+                switch result {
+                case .success: succeeded.append(true)
+                case .failure: succeeded.append(false)
+                }
+            }
+            #expect(succeeded == [true, false])
         }
     }
 #endif
