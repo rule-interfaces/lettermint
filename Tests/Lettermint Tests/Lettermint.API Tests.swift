@@ -2,8 +2,10 @@ import Byte
 import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
+import IETF_RFC_4648
 import IETF_RFC_5322
 import IETF_RFC_9110
+import ISO_9945_Kernel_File
 import Interface
 import Interface_Test_Support
 import Lettermint
@@ -36,8 +38,26 @@ extension Lettermint.API.Test.Unit {
         #expect(request.target.reference == "/v1/send")
         #expect(try Lettermint.API.Laws.reads(.send(Self.message)))
         #expect(
-            String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+            Swift::String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
                 == #"{"from":"sender@example.com","to":["person@example.com"],"reply_to":["help@example.com"],"subject":"Code: 1234","text":"Hello."}"#
+        )
+    }
+
+    @Test
+    func `an attachment is printed as its file name and its content as Base64 text`() throws {
+        var message = Self.message
+        message.attachments = [
+            Lettermint.Message.Attachment(
+                filename: try ISO.`9945`.Filename("note.txt"),
+                content: IETF.RFC.`4648`.Base64.Bytes(bytes: "fo".utf8.map(Byte.init(bitPattern:)))
+            )
+        ]
+        let request = try Lettermint.API.router.request(for: .send(message))
+
+        #expect(try Lettermint.API.Laws.reads(.send(message)))
+        #expect(
+            Swift::String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+                == #"{"from":"sender@example.com","to":["person@example.com"],"reply_to":["help@example.com"],"subject":"Code: 1234","text":"Hello.","attachments":[{"filename":"note.txt","content":"Zm8="}]}"#
         )
     }
 
