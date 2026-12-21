@@ -20,7 +20,7 @@
     }
 
     extension Lettermint.Token.Test.Integration {
-        static let message = Lettermint.Message(from: "sender@example.com", to: ["person@example.com"], subject: "Code: 1234", text: "Hello.")
+        static let message = Lettermint.Message(from: Lettermint.API.Test.Unit.message.from, to: ["person@example.com"], subject: "Code: 1234", text: "Hello.")
 
         @Test(.timeLimit(.minutes(1)))
         func `the client sends to Lettermint's origin with the token, and the router reads the request back as the same message`() async throws {

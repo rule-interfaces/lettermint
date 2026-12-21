@@ -2,12 +2,17 @@ import Byte
 import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
+import IETF_RFC_5322
 import IETF_RFC_9110
 import Interface
 import Interface_Test_Support
 import Lettermint
 import Lettermint_Test_Support
 import Testing
+
+private let sender: IETF.RFC.`5322`.Mailbox = {
+    do throws(IETF.RFC.`5322`.Mailbox.Error) { return try IETF.RFC.`5322`.Mailbox("sender@example.com") } catch { fatalError("\(error)") }
+}()
 
 extension Lettermint.API {
     @Suite
@@ -21,7 +26,7 @@ extension Lettermint.API {
 }
 
 extension Lettermint.API.Test.Unit {
-    static let message = Lettermint.Message(from: "sender@example.com", to: ["person@example.com"], replyTo: ["help@example.com"], subject: "Code: 1234", text: "Hello.")
+    static let message = Lettermint.Message(from: sender, to: ["person@example.com"], replyTo: ["help@example.com"], subject: "Code: 1234", text: "Hello.")
 
     @Test
     func `a send is printed as a POST of the message as JSON`() throws {
@@ -63,7 +68,7 @@ extension Lettermint.API.Test.Integration {
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
 
         await #expect(throws: Lettermint.Failure.refused(.unprocessableContent)) {
-            try await lettermint.send(Lettermint.Message(from: "sender@example.com", to: [], subject: "Code: 1234", text: "Hello."))
+            try await lettermint.send(Lettermint.Message(from: sender, to: [], subject: "Code: 1234", text: "Hello."))
         }
         #expect(sent.isEmpty)
     }
@@ -73,7 +78,7 @@ extension Lettermint.API.Test.Integration {
         let lettermint = Lettermint.API.holding(Interface::Interface.Recording())
 
         #expect(await Lettermint.API.Laws.answers(Self.message, as: lettermint))
-        #expect(await Lettermint.API.Laws.answers(Lettermint.Message(from: "sender@example.com", to: ["person@example.com"], subject: "Empty"), as: lettermint))
+        #expect(await Lettermint.API.Laws.answers(Lettermint.Message(from: sender, to: ["person@example.com"], subject: "Empty"), as: lettermint))
     }
 
     @Test(.timeLimit(.minutes(1)))

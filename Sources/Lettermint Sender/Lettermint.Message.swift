@@ -29,8 +29,14 @@
                 let name = header.name.description
                 guard headers.updateValue(header.value.description, forKey: name) == nil else { throw .unsupported(.headers) }
             }
+            let sender: IETF.RFC.`5322`.Mailbox
+            do throws(IETF.RFC.`5322`.Mailbox.Error) {
+                sender = try IETF.RFC.`5322`.Mailbox(letter.from.description)
+            } catch {
+                throw .unsupported(.from)
+            }
             self.init(
-                from: letter.from.description,
+                from: sender,
                 to: letter.to.map(\.description),
                 cc: letter.cc.map { $0.map(\.description) },
                 bcc: letter.bcc.map { $0.map(\.description) },

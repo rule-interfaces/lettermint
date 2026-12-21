@@ -1,12 +1,12 @@
+public import IETF_RFC_5322
 public import JSON
+import JSON_IETF_RFC_5322
 public import JSON_Macros
 
 extension Lettermint {
     @Coded(keys: .snake, nulls: .omitted)
     @frozen public struct Message: JSON.Coded, Hashable, Sendable {
-        // swift-linter:disable:next raw concept
-        // REASON: Lettermint takes the sender as RFC 5322 text, with or without a display name (https://docs.lettermint.co/api-reference/email/send).
-        public var from: String
+        public var from: IETF.RFC.`5322`.Mailbox
         public var to: [String]
         public var cc: [String]?
         public var bcc: [String]?
@@ -18,7 +18,7 @@ extension Lettermint {
         public var attachments: [Attachment]?
 
         public init(
-            from: String,
+            from: IETF.RFC.`5322`.Mailbox,
             to: [String],
             cc: [String]? = nil,
             bcc: [String]? = nil,

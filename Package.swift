@@ -30,7 +30,8 @@ let package = Package(
             branch: "main",
             traits: [.trait(name: "Interface", condition: .when(traits: ["HTTPClient"]))]
         ),
-        .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
+        .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros", "IETF_RFC_5322", "ISO_9945"]),
+        .package(url: "https://github.com/rule-codes/iso-9945", branch: "main", traits: ["File"]),
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Macros", "Syntax"]),
         .package(url: "https://github.com/rule-codes/email", branch: "main"),
         .package(url: "https://github.com/rule-codes/mail", branch: "main"),
@@ -50,6 +51,10 @@ let package = Package(
                 .product(name: "HTTP Router JSON", package: "http-router"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "JSON Macros", package: "json"),
+                .product(name: "JSON IETF RFC 5322", package: "json"),
+                .product(name: "JSON ISO 9945", package: "json"),
+                .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
+                .product(name: "ISO 9945 Kernel File", package: "iso-9945"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Coder Macros", package: "coder"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
@@ -102,6 +107,7 @@ let package = Package(
                 .product(name: "HTTP Client", package: "http-client"),
                 .product(name: "HTTP Client Interface", package: "http-client"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
             ]
         ),
