@@ -27,7 +27,7 @@
             Self.record("Lettermint.Failure.Refusal.serialize(_:into:)", expected: 0) {
                 var response = refused
                 do throws(HTTP.Router.Error) {
-                    try refusal.serialize(.refused(.badRequest), into: &response)
+                    try refusal.serialize(.refused(.badRequest, reason: nil), into: &response)
                 } catch {}
                 Benchmark.consume(response)
             }

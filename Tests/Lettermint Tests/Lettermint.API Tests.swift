@@ -65,7 +65,7 @@ extension Lettermint.API.Test.Unit {
     func `a refusal is the status Lettermint answered`() async {
         let lettermint = Lettermint.API(sending: { _ in HTTP.Router.Response(status: .unprocessableContent) })
 
-        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent)) { try await lettermint.send(Self.message) }
+        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) { try await lettermint.send(Self.message) }
     }
 }
 
@@ -87,7 +87,7 @@ extension Lettermint.API.Test.Integration {
         let sent = Interface::Interface.Recording<Lettermint.Message>()
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
 
-        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent)) {
+        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) {
             try await lettermint.send(Lettermint.Message(from: sender, to: [], subject: "Code: 1234", text: "Hello."))
         }
         #expect(sent.isEmpty)

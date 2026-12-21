@@ -61,6 +61,7 @@ let package = Package(
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Coder Macros", package: "coder"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Byte", package: "byte"),
             ]
         ),
         .target(
@@ -120,6 +121,8 @@ let package = Package(
             name: "Lettermint Sender Tests",
             dependencies: [
                 .target(name: "Lettermint Sender"),
+                .target(name: "Lettermint Test Support"),
+                .product(name: "Mail", package: "mail"),
                 .product(name: "Email", package: "email"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "HTTP Client", package: "http-client"),

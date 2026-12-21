@@ -27,8 +27,12 @@
                 do throws(Lettermint.Failure) {
                     let deliveries = try await api.batch(chunk.map(\.message))
                     for (offset, entry) in chunk.enumerated() {
-                        results[entry.index] =
-                            offset < deliveries.count && deliveries[offset].error == nil ? .success(()) : .failure(.refused)
+                        guard offset < deliveries.count else {
+                            results[entry.index] = .failure(.refused(reason: nil))
+                            continue
+                        }
+                        let error = deliveries[offset].error
+                        results[entry.index] = error == nil ? .success(()) : .failure(.refused(reason: Mail.Undelivered.reason(error)))
                     }
                 } catch {
                     for entry in chunk { results[entry.index] = .failure(Mail.Undelivered(error)) }

@@ -1,7 +1,9 @@
+import Byte
 public import Coder
 public import HTTP
 public import HTTP_Router
 public import IETF_RFC_9110
+import JSON
 
 extension Lettermint.Failure {
     @frozen public struct Refusal: Sendable {
@@ -18,13 +20,32 @@ extension Lettermint.Failure.Refusal: Coding {
 
     public func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Lettermint.Failure {
         guard input.status.isClientError || input.status.isServerError else { throw .mismatch }
+        var reason: String?
+        if let content = input.content, !content.isEmpty {
+            do throws(JSON.Error) {
+                let explanation = try Lettermint.Failure.Explanation.coder.parse(content.span)
+                reason = explanation.message ?? explanation.error
+            } catch {
+                reason = nil
+            }
+        }
         input.content = nil
-        return .refused(input.status)
+        return .refused(input.status, reason: reason)
     }
 
     public func serialize(_ output: Lettermint.Failure, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
-        guard case .refused(let status) = output else { throw .unprintable }
+        guard case .refused(let status, let reason) = output else { throw .unprintable }
         buffer.status = status
-        buffer.content = nil
+        guard let reason else {
+            buffer.content = nil
+            return
+        }
+        var text: [UInt8] = []
+        do throws(JSON.Error) {
+            try Lettermint.Failure.Explanation.coder.serialize(Lettermint.Failure.Explanation(message: reason), into: &text)
+        } catch {
+            throw .unprintable
+        }
+        buffer.content = text.map(Byte.init(bitPattern:))
     }
 }

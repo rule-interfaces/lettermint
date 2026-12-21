@@ -6,6 +6,7 @@
     import IETF_RFC_5322
     import IETF_RFC_9110
     import Lettermint_Sender
+    import Lettermint_Test_Support
     import Mail
     import Synchronization
     import Testing
@@ -47,8 +48,45 @@
         @Test(.timeLimit(.minutes(1)))
         func `an answer outside 2xx leaves the letter undelivered`() async throws {
             let seen = Seen()
-            await #expect(throws: Mail.Undelivered.refused) {
+            await #expect(throws: Mail.Undelivered.refused(reason: "Lettermint answered 422")) {
                 try await Mail.Sender.lettermint(token: "secret", client: Self.answering(422, into: seen)).send(Self.letter())
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a served refusal carries Lettermint's reason without the recipient's address`() async throws {
+            let refusing = Lettermint.API(
+                send: { _ throws(Lettermint.Failure) in
+                    throw .refused(.forbidden, reason: "The recipient person@example.com is not a member of your unverified team.")
+                },
+                batch: { _ throws(Lettermint.Failure) in [] }
+            )
+            let sender = Mail.Sender.lettermint(Lettermint.API(sending: Lettermint.API.served(refusing)))
+            await #expect(
+                throws: Mail.Undelivered.refused(reason: "Lettermint answered 403: The recipient is not a member of your unverified team.")
+            ) {
+                try await sender.send(Self.letter())
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a refusal reads Lettermint's message beside its other fields`() async throws {
+            let client = HTTP.Client { _ throws(HTTP.Client.Error) in
+                let body = #"{"message":"The to.0 field must be a valid email address.","errors":{"to.0":["invalid"]}}"#
+                return IETF.RFC.`9110`.Message.Response(status: .init(422), headers: [], content: Array(body.utf8.map(Byte.init(bitPattern:))))
+            }
+            await #expect(throws: Mail.Undelivered.refused(reason: "Lettermint answered 422: The to.0 field must be a valid email address.")) {
+                try await Mail.Sender.lettermint(token: "secret", client: client).send(Self.letter())
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a refusal whose body does not read keeps the status code alone`() async throws {
+            let client = HTTP.Client { _ throws(HTTP.Client.Error) in
+                IETF.RFC.`9110`.Message.Response(status: .init(422), headers: [], content: Array("<html>".utf8.map(Byte.init(bitPattern:))))
+            }
+            await #expect(throws: Mail.Undelivered.refused(reason: "Lettermint answered 422")) {
+                try await Mail.Sender.lettermint(token: "secret", client: client).send(Self.letter())
             }
         }
         @Test
