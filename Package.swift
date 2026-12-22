@@ -122,8 +122,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Lettermint Sender"),
                 .target(name: "Lettermint Test Support"),
-                .product(name: "Mail", package: "mail"),
-                .product(name: "Email", package: "email"),
+                .product(name: "Mail", package: "mail", condition: .when(traits: ["Mail"])),
+                .product(name: "Email", package: "email", condition: .when(traits: ["Mail"])),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "HTTP Client", package: "http-client"),
                 .product(name: "Byte", package: "byte"),
