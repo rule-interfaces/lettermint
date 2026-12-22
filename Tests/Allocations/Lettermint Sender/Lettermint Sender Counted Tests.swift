@@ -24,13 +24,13 @@
             }
             let api = Lettermint.API(send: { _ throws(Lettermint.Failure) in }, batch: { _ throws(Lettermint.Failure) in [] })
             let sender = Mail.Sender.lettermint(api)
-            Self.record("Lettermint.Message.init(_:)", expected: 4) {
+            Self.record("Lettermint.Message.init(_:)", expected: 3) {
                 do throws(Mail.Undelivered) {
                     Benchmark.consume(try Lettermint.Message(letter))
                 } catch {}
             }
-            Self.record("Mail.Sender.lettermint(_:)", expected: 0) { Benchmark.consume(Mail.Sender.lettermint(api)) }
-            Self.record("Mail.Sender.lettermint(token:client:)", expected: 20) {
+            Self.record("Mail.Sender.lettermint(_:)", expected: 2) { Benchmark.consume(Mail.Sender.lettermint(api)) }
+            Self.record("Mail.Sender.lettermint(token:client:)", expected: 16) {
                 Benchmark.consume(Mail.Sender.lettermint(token: "secret", client: network))
             }
             Self.record("Mail.Sender.send(_:)", expected: 5) {

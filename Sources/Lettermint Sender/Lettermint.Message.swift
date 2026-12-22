@@ -11,12 +11,12 @@
             let html: String?
             switch letter.body {
             case .text(let bytes, _):
-                text = String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
+                text = String(decoding: bytes, as: UTF8.self)
                 html = nil
 
             case .html(let bytes, _):
                 text = nil
-                html = String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
+                html = String(decoding: bytes, as: UTF8.self)
 
             case .multipart:
                 guard let plain = letter.body.text(of: "plain") else { throw .unsupported(.attachments) }
@@ -29,12 +29,7 @@
                 let name = header.name.description
                 guard headers.updateValue(header.value.description, forKey: name) == nil else { throw .unsupported(.headers) }
             }
-            let sender: IETF.RFC.`5322`.Mailbox
-            do throws(IETF.RFC.`5322`.Mailbox.Error) {
-                sender = try IETF.RFC.`5322`.Mailbox(letter.from.description)
-            } catch {
-                throw .unsupported(.from)
-            }
+            guard let sender = letter.from.rfc5322 else { throw .unsupported(.from) }
             self.init(
                 from: sender,
                 to: letter.to.map(\.description),

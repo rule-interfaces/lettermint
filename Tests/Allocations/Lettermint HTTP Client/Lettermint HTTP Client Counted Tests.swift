@@ -14,7 +14,7 @@
                 IETF.RFC.`9110`.Message.Response(status: .init(202), headers: [], content: [])
             }
             let token: Lettermint.Token = "secret"
-            Self.record("Lettermint.client(token:over:)", expected: 18) {
+            Self.record("Lettermint.client(token:over:)", expected: 10) {
                 do throws(IETF.RFC.`9110`.Field.Error) {
                     Benchmark.consume(try Lettermint.client(token: token, over: network))
                 } catch {}
