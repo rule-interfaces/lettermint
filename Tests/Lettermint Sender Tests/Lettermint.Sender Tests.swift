@@ -35,6 +35,63 @@
             }
         }
 
+        @Test
+        func `an HTML letter carries no text`() throws {
+            let letter = try Email(
+                to: [Email.Address("person@example.com")],
+                from: Email.Address("sender@example.com"),
+                subject: "Code: 1234",
+                html: "<p>Hello.</p>",
+                date: IETF.RFC.`5322`.DateTime(secondsSinceEpoch: 1_609_459_200)
+            )
+            let message = try Lettermint.Message(letter)
+            #expect(message.text == nil)
+            #expect(message.html == "<p>Hello.</p>")
+        }
+
+        static func replying(_ code: Int, _ json: String) -> HTTP.Client {
+            HTTP.Client { _ throws(HTTP.Client.Error) in
+                IETF.RFC.`9110`.Message.Response(status: .init(code), headers: [], content: Array(json.utf8.map(Byte.init(bitPattern:))))
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a refusal that names only an error gives it as the reason`() async throws {
+            let sender = Mail.Sender.lettermint(token: "secret", client: Self.replying(422, #"{"error":"no sender"}"#))
+            await #expect(throws: Mail.Undelivered.refused(reason: "Lettermint answered 422: no sender")) {
+                try await sender.send(Self.letter())
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a token no header can carry leaves every letter unavailable`() async throws {
+            let sender = Mail.Sender.lettermint(token: "two\nlines", client: Self.replying(202, "{}"))
+            await #expect(throws: Mail.Undelivered.unavailable) { try await sender.send(Self.letter()) }
+            let results = try await sender.send([Self.letter()])
+            guard case .failure(.unavailable) = results.first else {
+                Issue.record("the batch did not fail as unavailable")
+                return
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a client that cannot reach Lettermint leaves the letter unavailable`() async throws {
+            let client = HTTP.Client { _ throws(HTTP.Client.Error) in throw .unreachable }
+            await #expect(throws: Mail.Undelivered.unavailable) {
+                try await Mail.Sender.lettermint(token: "secret", client: client).send(Self.letter())
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `an accepted batch whose answer does not read leaves each letter unavailable`() async throws {
+            let sender = Mail.Sender.lettermint(token: "secret", client: Self.replying(202, "not JSON"))
+            let results = try await sender.send([Self.letter()])
+            guard case .failure(.unavailable) = results.first else {
+                Issue.record("the batch did not fail as unavailable")
+                return
+            }
+        }
+
         @Test(.timeLimit(.minutes(1)))
         func `a text letter is posted as JSON to Lettermint with the token`() async throws {
             let seen = Seen()

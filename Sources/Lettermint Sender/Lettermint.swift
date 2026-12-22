@@ -38,7 +38,9 @@
                     for entry in chunk { results[entry.index] = .failure(Mail.Undelivered(error)) }
                 }
             }
-            return results.map { $0 ?? .failure(.unavailable) }
+            return results.map { result in
+                if let result { result } else { .failure(.unavailable) }
+            }
         }
     }
 #endif

@@ -49,3 +49,6 @@ extension Lettermint.Failure.Refusal: Coding {
         buffer.content = text.map(Byte.init(bitPattern:))
     }
 }
+
+extension Lettermint.Failure.Refusal: Swift.Equatable {}
+extension Lettermint.Failure.Refusal: Swift.Hashable {}
