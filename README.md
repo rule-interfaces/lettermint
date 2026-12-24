@@ -1,14 +1,71 @@
 # lettermint
 
-Use this package when a program sends its mail through Lettermint, and you want the call as one typed value. `Lettermint.API` is the root interface, with two operations: `send` takes a `Lettermint.Message`, and `batch` takes at most 500 of them and answers one `Lettermint.Delivery` per message. Build the client with `Lettermint.API(over: try Lettermint.client(token: token, over: transport))` from the product `Lettermint HTTP Client`, with the trait `HTTPClient`. `Mail.Sender.lettermint(api)`, in the product `Lettermint Sender` with the trait `Mail`, is a `Mail.Sender` of mail over that interface; `Mail.Sender.lettermint(token:client:)` takes an `HTTP.Client` from http-client. `Lettermint Test Support` holds an implementation that keeps the messages it was sent, the served fake and the laws as functions.
+Use this package when a program sends its mail through Lettermint.
 
-The package follows the pattern of [stripe](https://github.com/rule-codes/stripe): one requirement in the `@Interface` protocol and one typed route per operation, the coders by macro, and the failure once for the vendor. The router, the client, an answer for a server or a fake, and the test doubles follow from those.
+Class: composition.
+
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-interfaces/lettermint", branch: "main")`
+- `.product(name: "Lettermint", package: "lettermint")`
+- `.product(name: "Lettermint HTTP Client", package: "lettermint")`
+- `.product(name: "Lettermint Sender", package: "lettermint")`
+- `.product(name: "Lettermint Test Support", package: "lettermint")`
+
+## Products
+
+- `Lettermint` (library)
+- `Lettermint HTTP Client` (library)
+- `Lettermint Sender` (library)
+- `Lettermint Test Support` (library)
+
+## Traits
+
+- `HTTPClient`
+- `Mail`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Lettermint
+
+- `Lettermint` (enum)
+- `Lettermint.API` (struct)
+- `Lettermint.API.Interface` (protocol)
+- `Lettermint.Delivery` (struct)
+- `Lettermint.Failure` (enum)
+- `Lettermint.Failure.Explanation` (struct)
+- `Lettermint.Failure.Refusal` (struct)
+- `Lettermint.Failure.Refusal.Body` (typealias)
+- `Lettermint.Failure.Refusal.Buffer` (typealias)
+- `Lettermint.Failure.Refusal.Failure` (typealias)
+- `Lettermint.Failure.Refusal.Input` (typealias)
+- `Lettermint.Failure.Refusal.Output` (typealias)
+- `Lettermint.Message` (struct)
+- `Lettermint.Message.Attachment` (struct)
+- `Lettermint.Token` (struct)
+
+### Lettermint_Test_Support
+
+- `Lettermint.API.Laws` (enum)
+
+## Operations
+
+### `Lettermint.API`
+
+- `send(_:)`: `POST /`
+- `batch(_:)`: `POST /`
 
 ## Laws
 
-- `Lettermint.API.router` prints `.send(message)` as `POST /v1/send` with the message as a JSON body, and reads the request back as the same call. A member that is `nil` is left out. The reply address is written as `reply_to`, a list.
-- `send` has no output: any response that is not a refusal is success. A response with a status from 400 to 599 is `Lettermint.Failure.refused` with the status and the reason Lettermint gave: the `message` (or else `error`) of its JSON body, or nil when the body does not read. A send that throws is `unreachable`.
-- `Lettermint.client(token:over:)` resolves each target against `https://api.lettermint.co`, sets the token in `x-lettermint-token` and asks for JSON. It throws when the token cannot be a field value.
-- `Lettermint.Message(letter)` writes every field of a letter: cc, bcc, reply-to, additional headers, and a text body, an HTML body or both (a multipart/alternative body). The sender and the addresses are written as their RFC 5322 text. A letter field that Lettermint cannot take makes the init throw `Mail.Undelivered.unsupported` with the field: attachments (a multipart letter that is not text with HTML) and a header name that occurs twice. The date is the one field it does not send: Lettermint stamps the letter.
-- `Mail.Sender.lettermint` leaves a letter undelivered as `refused` when Lettermint answers a client error, with the reason "Lettermint answered <code>: <its reason>" (any word with an @, such as the recipient's address, is left out of the reason), and as `unavailable` for a server error, a 429, or when Lettermint cannot be reached. The batch goes through `POST /send/batch`, 500 letters per call; a letter that cannot be written as a message fails alone. `Mail.Sender.lettermint(token:client:)` with a token that cannot be a field value makes a sender that reaches nobody.
-- In `Lettermint Test Support`, `Lettermint.API.holding(_:)` records each message it is sent in an `Interface.Recording` and refuses, with `422`, a message with no recipient or no body. `Lettermint.API.served(_:)` is a function from a request to a response that answers with an implementation. `Lettermint.API.Laws.reads(_:)` calls http-router's law `HTTP.Law.reads` with Lettermint's root, and `Lettermint.API.Laws.answers(_:as:)` holds when a message sent through the served implementation ends as it does when the implementation is called directly.
+- `Lettermint.API.Laws.answers(_:as:)`
+- `Lettermint.API.Laws.reads(_:)`
