@@ -5,6 +5,8 @@
     import HTTP_Client
     import IETF_RFC_5322
     import IETF_RFC_9110
+    import Interface
+    import Lettermint_Test_Support
     import Lettermint_Sender
     import Mail
     import Testing
@@ -22,11 +24,16 @@
             let network = HTTP.Client { _ throws(HTTP.Client.Error) in
                 IETF.RFC.`9110`.Message.Response(status: .init(202), headers: [], content: [])
             }
-            let api = Lettermint.API(send: { _ throws(Lettermint.Failure) in }, batch: { _ throws(Lettermint.Failure) in [] })
+            let api = Lettermint.API.holding(Interface::Interface.Recording())
             let sender = Mail.Sender.lettermint(api)
-            Self.record("Lettermint.Message.init(_:)", expected: 3) {
+            Self.record("Lettermint.API.Send.Request.Create.init(_:)", expected: 3) {
                 do throws(Mail.Undelivered) {
-                    Benchmark.consume(try Lettermint.Message(letter))
+                    Benchmark.consume(try Lettermint.API.Send.Request.Create(letter))
+                } catch {}
+            }
+            Self.record("Lettermint.SendBatchMailItem.init(_:)", expected: 3) {
+                do throws(Mail.Undelivered) {
+                    Benchmark.consume(try Lettermint.SendBatchMailItem(letter))
                 } catch {}
             }
             Self.record("Mail.Sender.lettermint(_:)", expected: 2) { Benchmark.consume(Mail.Sender.lettermint(api)) }

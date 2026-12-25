@@ -10,14 +10,14 @@ extension Lettermint.API.Laws {
         try HTTP.Law.reads(call, with: Lettermint.API.router)
     }
 
-    public static func answers(_ message: Lettermint.Message, as implementation: Lettermint.API) async -> Bool {
+    public static func answers(_ message: Lettermint.API.Send.Request.Create, as implementation: Lettermint.API) async -> Bool {
         let client = Lettermint.API(sending: Lettermint.API.served(implementation))
         return await refusal(of: message, by: implementation) == refusal(of: message, by: client)
     }
 
-    private static func refusal(of message: Lettermint.Message, by lettermint: Lettermint.API) async -> Lettermint.Failure? {
+    private static func refusal(of message: Lettermint.API.Send.Request.Create, by lettermint: Lettermint.API) async -> Lettermint.Failure? {
         do throws(Lettermint.Failure) {
-            try await lettermint.send(message)
+            _ = try await lettermint.send.create(message)
             return nil
         } catch {
             return error

@@ -6,6 +6,9 @@
     import HTTP_Router
     import HTTP_Router_Interface
     import IETF_RFC_9110
+    import Interface
+    import Interface_Test_Support
+    import Lettermint_Test_Support
     import Lettermint
     import Lettermint_HTTP_Client
     import Synchronization
@@ -20,28 +23,27 @@
     }
 
     extension Lettermint.Token.Test.Integration {
-        static let message = Lettermint.Message(from: Lettermint.API.Test.Unit.message.from, to: ["person@example.com"], subject: "Code: 1234", text: "Hello.")
+        static let message = Lettermint.API.Send.Request.Create(from: "sender@example.com", to: ["person@example.com"], subject: "Code: 1234", text: "Hello.")
 
         @Test(.timeLimit(.minutes(1)))
         func `the client sends to Lettermint's origin with the token, and the router reads the request back as the same message`() async throws {
             // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let asked = Mutex<[HTTP.Router.Request]>([])
-            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
-            let received = Mutex<[Lettermint.Message]>([])
-            let fake = Lettermint.API(send: { input in received.withLock { $0.append(input.message) } }, batch: { _ in [] })
+            let sent = Interface::Interface.Recording<Lettermint.API.Send.Request.Create>()
+            let fake = Lettermint.API.holding(sent)
             let network = HTTP.Client.answered { request in
                 asked.withLock { $0.append(request) }
                 return await HTTP.answer(request, with: fake)
             }
             let lettermint = Lettermint.API(over: try Lettermint.client(token: "secret", over: network))
 
-            try await lettermint.send(Self.message)
+            _ = try await lettermint.send.create(Self.message)
 
             let request = try #require(asked.withLock { $0.first })
             #expect(request.target.reference == "https://api.lettermint.co/v1/send")
             #expect(request.headers[Lettermint.Token.field].first?.text == "secret")
             #expect(request.headers[.contentType].first?.text == "application/json")
-            #expect(received.withLock { $0 } == [Self.message])
+            #expect(sent.calls == [Self.message])
         }
     }
 #endif

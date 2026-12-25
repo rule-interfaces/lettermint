@@ -1,0 +1,32 @@
+{
+  "calls": {
+    "GET /ping": "ping.get",
+    "POST /send": "send.create",
+    "POST /send/batch": "send.batch.create"
+  },
+  "nested": [
+    "Lettermint.API.Send.Batch.Reply.Create",
+    "Lettermint.API.Send.Reply.Create",
+    "Lettermint.API.Send.Request.Create",
+    "Lettermint.API.Send.Request.Create.SandboxResult",
+    "Lettermint.API.Send.Request.Create.Settings",
+    "Lettermint.API.Send.Request.Create.Settings.Tls",
+    "Lettermint.PendingSendMailResponse.SandboxResult",
+    "Lettermint.ScheduledSendMailResponse.SandboxResult",
+    "Lettermint.SendBatchMailItem.SandboxResult",
+    "Lettermint.SendBatchMailItem.Settings",
+    "Lettermint.SendBatchMailItem.Settings.Tls"
+  ],
+  "operations": {
+    "GET /ping": "ping.get()",
+    "POST /send": "send.create(_:)",
+    "POST /send/batch": "send.batch.create(_:)"
+  },
+  "types": {
+    "MessageAttachmentInput": "MessageAttachmentInput",
+    "MessageTagInput": "MessageTagInput",
+    "PendingSendMailResponse": "PendingSendMailResponse",
+    "ScheduledSendMailResponse": "ScheduledSendMailResponse",
+    "SendBatchMailItem": "SendBatchMailItem"
+  }
+}

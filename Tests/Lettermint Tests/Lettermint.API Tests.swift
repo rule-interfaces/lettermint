@@ -2,19 +2,13 @@ import Byte
 import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
-import IETF_RFC_4648
 import IETF_RFC_5322
 import IETF_RFC_9110
-import ISO_9945_Kernel_File
 import Interface
 import Interface_Test_Support
 import Lettermint
 import Lettermint_Test_Support
 import Testing
-
-private let sender: IETF.RFC.`5322`.Mailbox = {
-    do throws(IETF.RFC.`5322`.Mailbox.Error) { return try IETF.RFC.`5322`.Mailbox("sender@example.com") } catch { fatalError("\(error)") }
-}()
 
 extension Lettermint.API {
     @Suite
@@ -28,36 +22,31 @@ extension Lettermint.API {
 }
 
 extension Lettermint.API.Test.Unit {
-    static let message = Lettermint.Message(from: sender, to: ["person@example.com"], replyTo: ["help@example.com"], subject: "Code: 1234", text: "Hello.")
+    static let message = Lettermint.API.Send.Request.Create(from: "sender@example.com", to: ["person@example.com"], subject: "Code: 1234", replyTo: ["help@example.com"], text: "Hello.")
 
     @Test
     func `a send is printed as a POST of the message as JSON`() throws {
-        let request = try Lettermint.API.router.request(for: .send(Self.message))
+        let request = try Lettermint.API.router.request(for: .send(.create(Self.message)))
 
         #expect(request.method == .post)
         #expect(request.target.reference == "/v1/send")
-        #expect(try Lettermint.API.Laws.reads(.send(Self.message)))
+        #expect(try Lettermint.API.Laws.reads(.send(.create(Self.message))))
         #expect(
             Swift::String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
-                == #"{"from":"sender@example.com","to":["person@example.com"],"reply_to":["help@example.com"],"subject":"Code: 1234","text":"Hello."}"#
+                == #"{"from":"sender@example.com","to":["person@example.com"],"subject":"Code: 1234","reply_to":["help@example.com"],"text":"Hello."}"#
         )
     }
 
     @Test
-    func `an attachment is printed as its file name and its content as Base64 text`() throws {
+    func `an attachment is printed as its file name and the Base64 text of its content`() throws {
         var message = Self.message
-        message.attachments = [
-            Lettermint.Message.Attachment(
-                filename: try ISO.`9945`.Filename("note.txt"),
-                content: IETF.RFC.`4648`.Base64.Bytes(bytes: "fo".utf8.map(Byte.init(bitPattern:)))
-            )
-        ]
-        let request = try Lettermint.API.router.request(for: .send(message))
+        message.attachments = [Lettermint.MessageAttachmentInput(filename: "note.txt", content: "Zm8=")]
+        let request = try Lettermint.API.router.request(for: .send(.create(message)))
 
-        #expect(try Lettermint.API.Laws.reads(.send(message)))
+        #expect(try Lettermint.API.Laws.reads(.send(.create(message))))
         #expect(
             Swift::String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
-                == #"{"from":"sender@example.com","to":["person@example.com"],"reply_to":["help@example.com"],"subject":"Code: 1234","text":"Hello.","attachments":[{"filename":"note.txt","content":"Zm8="}]}"#
+                == #"{"from":"sender@example.com","to":["person@example.com"],"subject":"Code: 1234","reply_to":["help@example.com"],"text":"Hello.","attachments":[{"filename":"note.txt","content":"Zm8="}]}"#
         )
     }
 
@@ -65,7 +54,7 @@ extension Lettermint.API.Test.Unit {
     func `a refusal is the status Lettermint answered`() async {
         let lettermint = Lettermint.API(sending: { _ in HTTP.Router.Response(status: .unprocessableContent) })
 
-        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) { try await lettermint.send(Self.message) }
+        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) { _ = try await lettermint.send.create(Self.message) }
     }
 }
 
@@ -74,21 +63,21 @@ extension Lettermint.API.Test.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `the root built over the served fake keeps each message it was sent`() async throws {
-        let sent = Interface::Interface.Recording<Lettermint.Message>()
+        let sent = Interface::Interface.Recording<Lettermint.API.Send.Request.Create>()
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
 
-        try await lettermint.send(Self.message)
+        _ = try await lettermint.send.create(Self.message)
 
         #expect(sent.calls == [Self.message])
     }
 
     @Test(.timeLimit(.minutes(1)))
     func `the fake refuses a message without a recipient and keeps nothing`() async {
-        let sent = Interface::Interface.Recording<Lettermint.Message>()
+        let sent = Interface::Interface.Recording<Lettermint.API.Send.Request.Create>()
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
 
         await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) {
-            try await lettermint.send(Lettermint.Message(from: sender, to: [], subject: "Code: 1234", text: "Hello."))
+            _ = try await lettermint.send.create(Lettermint.API.Send.Request.Create(from: "sender@example.com", to: [], subject: "Code: 1234", text: "Hello."))
         }
         #expect(sent.isEmpty)
     }
@@ -98,7 +87,7 @@ extension Lettermint.API.Test.Integration {
         let lettermint = Lettermint.API.holding(Interface::Interface.Recording())
 
         #expect(await Lettermint.API.Laws.answers(Self.message, as: lettermint))
-        #expect(await Lettermint.API.Laws.answers(Lettermint.Message(from: sender, to: ["person@example.com"], subject: "Empty"), as: lettermint))
+        #expect(await Lettermint.API.Laws.answers(Lettermint.API.Send.Request.Create(from: "sender@example.com", to: ["person@example.com"], subject: "Empty"), as: lettermint))
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -106,8 +95,55 @@ extension Lettermint.API.Test.Integration {
         let recording = Interface::Interface.Recording<Lettermint.API.Call>()
         let lettermint = Lettermint.API(answering: Interface::Interface.Recorded(Lettermint.API.holding(Interface::Interface.Recording()), in: recording))
 
-        try await lettermint.send(Self.message)
+        _ = try await lettermint.send.create(Self.message)
 
-        #expect(recording.calls == [.send(Self.message)])
+        #expect(recording.calls == [.send(.create(Self.message))])
+    }
+}
+
+extension Lettermint.API.Test.Unit {
+    @Test(
+        .timeLimit(.minutes(1)),
+        arguments: [
+            (status: "pending", body: #"{"message_id":"a","status":"pending"}"#),
+            (status: "scheduled", body: #"{"message_id":"b","status":"scheduled","scheduled_at":"2026-12-26T09:00:00Z"}"#),
+        ]
+    )
+    func `an accepted send outside Sandbox reads as the message it names`(status: String, body: String) async throws {
+        let lettermint = Lettermint.API(sending: { _ in
+            HTTP.Router.Response(status: .accepted, headers: [], content: body.utf8.map(Byte.init(bitPattern:)))
+        })
+
+        switch try await lettermint.send.create(Self.message) {
+        case .pendingSendMailResponse(let reply): #expect(reply.status == status)
+        case .scheduledSendMailResponse(let reply): #expect(reply.status == status)
+        case .other: Issue.record("the reply was not read")
+        }
+    }
+
+    @Test(
+        .timeLimit(.minutes(1)),
+        arguments: [
+            #"{"message":"no sender"}"#,
+            #"{"error":{"code":"VALIDATION_ERROR","message":"no sender"}}"#,
+            #"{"error":"no sender"}"#,
+        ]
+    )
+    func `each shape of error gives its words as the reason`(body: String) async {
+        let lettermint = Lettermint.API(sending: { _ in
+            HTTP.Router.Response(status: .unprocessableContent, headers: [], content: body.utf8.map(Byte.init(bitPattern:)))
+        })
+
+        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: "no sender")) {
+            try await lettermint.send.create(Self.message)
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a ping is a GET below the version's path`() async throws {
+        let request = try Lettermint.API.router.request(for: .ping(.get(.init())))
+
+        #expect(request.method == .get)
+        #expect(request.target.reference == "/v1/ping")
     }
 }

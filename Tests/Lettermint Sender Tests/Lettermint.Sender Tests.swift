@@ -3,6 +3,7 @@
     import Email
     import HTTP
     import HTTP_Client
+    import HTTP_Router
     import IETF_RFC_5322
     import IETF_RFC_9110
     import Lettermint_Sender
@@ -31,7 +32,8 @@
         static func answering(_ code: Int, into seen: Seen) -> HTTP.Client {
             HTTP.Client { request throws(HTTP.Client.Error) in
                 seen.requests.withLock { $0.append(request) }
-                return IETF.RFC.`9110`.Message.Response(status: .init(code), headers: [], content: [])
+                let body = Array(#"{"message_id":"a","status":"pending"}"#.utf8.map(Byte.init(bitPattern:)))
+                return IETF.RFC.`9110`.Message.Response(status: .init(code), headers: [], content: body)
             }
         }
 
@@ -44,7 +46,7 @@
                 html: "<p>Hello.</p>",
                 date: IETF.RFC.`5322`.DateTime(secondsSinceEpoch: 1_609_459_200)
             )
-            let message = try Lettermint.Message(letter)
+            let message = try Lettermint.API.Send.Request.Create(letter)
             #expect(message.text == nil)
             #expect(message.html == "<p>Hello.</p>")
         }
@@ -113,13 +115,12 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `a served refusal carries Lettermint's reason without the recipient's address`() async throws {
-            let refusing = Lettermint.API(
-                send: { _ throws(Lettermint.Failure) in
-                    throw .refused(.forbidden, reason: "The recipient person@example.com is not a member of your unverified team.")
-                },
-                batch: { _ throws(Lettermint.Failure) in [] }
+            let sender = Mail.Sender.lettermint(
+                Lettermint.API(sending: { _ in
+                    let body = #"{"message":"The recipient person@example.com is not a member of your unverified team."}"#
+                    return HTTP.Router.Response(status: .forbidden, headers: [], content: body.utf8.map(Byte.init(bitPattern:)))
+                })
             )
-            let sender = Mail.Sender.lettermint(Lettermint.API(sending: Lettermint.API.served(refusing)))
             await #expect(
                 throws: Mail.Undelivered.refused(reason: "Lettermint answered 403: The recipient is not a member of your unverified team.")
             ) {
@@ -160,7 +161,7 @@
                 body: .text("Hello."),
                 additionalHeaders: [IETF.RFC.`5322`.Header("X-Topic: login")]
             )
-            let message = try Lettermint.Message(letter)
+            let message = try Lettermint.API.Send.Request.Create(letter)
             #expect(message.cc == ["cc@example.com"])
             #expect(message.bcc == ["bcc@example.com"])
             #expect(message.replyTo == ["help@example.com"])
@@ -177,7 +178,7 @@
                 html: "<p>Hello.</p>",
                 date: IETF.RFC.`5322`.DateTime(secondsSinceEpoch: 1_609_459_200)
             )
-            let message = try Lettermint.Message(letter)
+            let message = try Lettermint.API.Send.Request.Create(letter)
             #expect(message.text == "Hello.")
             #expect(message.html == "<p>Hello.</p>")
         }
@@ -205,6 +206,15 @@
                 }
             }
             #expect(succeeded == [true, false])
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a letter alone and a letter in a batch carry the same fields`() throws {
+            let letter = try Self.letter()
+            let single = try Lettermint.API.Send.Request.Create(letter)
+            let item = try Lettermint.SendBatchMailItem(letter)
+            #expect([single.from, single.subject, single.text] == [item.from, item.subject, item.text])
+            #expect(single.to == item.to)
         }
     }
 #endif

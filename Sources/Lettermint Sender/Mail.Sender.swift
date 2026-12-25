@@ -11,9 +11,9 @@
         public static func lettermint(_ api: Lettermint.API) -> Mail.Sender {
             Mail.Sender(
                 sendLetter: { input throws(Mail.Undelivered) in
-                    let message = try Lettermint.Message(input.letter)
+                    let request = try Lettermint.API.Send.Request.Create(input.letter)
                     do throws(Lettermint.Failure) {
-                        try await api.send(message)
+                        _ = try await api.send.create(request)
                     } catch {
                         throw Mail.Undelivered(error)
                     }
@@ -28,7 +28,7 @@
             do throws(IETF.RFC.`9110`.Field.Error) {
                 return lettermint(Lettermint.API(over: try Lettermint.client(token: Lettermint.Token(token), over: client)))
             } catch {
-                return lettermint(Lettermint.API(send: { _ throws(Lettermint.Failure) in throw .unreachable }, batch: { _ throws(Lettermint.Failure) in throw .unreachable }))
+                return lettermint(.unreachable)
             }
         }
     }

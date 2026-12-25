@@ -24,7 +24,7 @@ extension Lettermint.Failure.Refusal: Coding {
         if let content = input.content, !content.isEmpty {
             do throws(JSON.Error) {
                 let explanation = try Lettermint.Failure.Explanation.coder.parse(content.span)
-                reason = explanation.message ?? explanation.error
+                reason = explanation.reason
             } catch {
                 reason = nil
             }
