@@ -1,4 +1,9 @@
+import Coder_Macros
+public import Form
+public import Form_Macros
 public import HTTP
+public import HTTP_Router
+public import HTTP_Router_Form
 public import HTTP_Router_Interface
 public import HTTP_Router_JSON
 import IETF_RFC_9110
@@ -11,7 +16,7 @@ extension Lettermint.API {
     public struct Send: Send.Interface, Sendable {
         public protocol Interface {
             var batch: Lettermint.API.Send.Batch { get }
-            func create(_ request: Lettermint.API.Send.Request.Create) async throws(Lettermint.Failure) -> Lettermint.API.Send.Reply.Create
+            func create(_ headers: Lettermint.API.Send.Request.CreateHeaders, _ request: Lettermint.API.Send.Request.Create) async throws(Lettermint.Failure) -> Lettermint.API.Send.Reply.Create
         }
     }
 }
@@ -23,12 +28,45 @@ extension Lettermint.API.Send.Create: HTTP.Operation {
     public static var route: HTTP.Route<Input> {
         .post
         "v1/send"
+        HTTP.Header.record(Lettermint.API.Send.Request.CreateHeaders.self)
         HTTP.Body.json(Lettermint.API.Send.Request.Create.self)
     }
 }
 
 extension Lettermint.API.Send {
     public enum Request {}
+}
+
+extension Lettermint.API.Send.Request {
+    public struct CreateHeaders: Hashable, Sendable, HTTP.Header.Record {
+        public var idempotencyKey: String?
+
+        public init(idempotencyKey: String? = nil) {
+            self.idempotencyKey = idempotencyKey
+        }
+
+        public static var names: [String] { ["Idempotency-Key"] }
+        public static var lists: [String] { [] }
+        public static var prefixes: [String] { [] }
+
+        public init(values: Values, prefixed: [String: [String: String]]) {
+            self.init(idempotencyKey: values.idempotencyKey)
+        }
+
+        public var values: Values { .init(idempotencyKey: idempotencyKey) }
+
+        public var prefixed: [String: [String: String]] { [:] }
+
+        @Form(keys: .snake, arrays: .repeated)
+        public struct Values: Hashable, Sendable, Form.Coded {
+            @Named("Idempotency-Key")
+            public var idempotencyKey: String?
+
+            public init(idempotencyKey: String? = nil) {
+                self.idempotencyKey = idempotencyKey
+            }
+        }
+    }
 }
 
 extension Lettermint.API.Send.Request {

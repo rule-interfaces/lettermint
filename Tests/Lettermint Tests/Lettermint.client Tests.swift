@@ -37,7 +37,7 @@
             }
             let lettermint = Lettermint.API(over: try Lettermint.client(token: "secret", over: network))
 
-            _ = try await lettermint.send.create(Self.message)
+            _ = try await lettermint.send.create(.init(), Self.message)
 
             let request = try #require(asked.withLock { $0.first })
             #expect(request.target.reference == "https://api.lettermint.co/v1/send")

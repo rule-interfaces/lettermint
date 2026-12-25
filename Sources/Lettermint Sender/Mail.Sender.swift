@@ -13,7 +13,7 @@
                 sendLetter: { input throws(Mail.Undelivered) in
                     let request = try Lettermint.API.Send.Request.Create(input.letter)
                     do throws(Lettermint.Failure) {
-                        _ = try await api.send.create(request)
+                        _ = try await api.send.create(.init(), request)
                     } catch {
                         throw Mail.Undelivered(error)
                     }

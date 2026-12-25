@@ -11,33 +11,40 @@ extension Lettermint {
         var node = node
         return try? coder.parse(&node)
     }
-    public indirect enum Indirect<Value: Hashable & Sendable & JSON.Coded>: Hashable, Sendable, JSON.Coded {
-        case value(Value)
+    // TRACKING: rule-codes/toolchain-issues#148. Swift 6.4.x crashes on a generic enum with an indirect case in a consumed input.
+    public struct Indirect<Value: Hashable & Sendable & JSON.Coded>: Hashable, Sendable, JSON.Coded {
+        private var storage: [Value]
+        public init(_ value: Value) { storage = [value] }
+        public var value: Value {
+            get { storage[0] }
+            set { storage[0] = newValue }
+        }
         public static var coder: Lettermint.Alternatives<Self> {
             .init(
-                read: { (json: JSON) throws(JSON.Error) in .value(try Value.coder.parse(json: json)) },
-                write: { (value: Self) throws(JSON.Error) in
-                    switch value {
-                    case .value(let value): try Value.coder.json(value)
-                    }
-                }
+                read: { (json: JSON) throws(JSON.Error) in Self(try Value.coder.parse(json: json)) },
+                write: { (value: Self) throws(JSON.Error) in try Value.coder.json(value.value) }
             )
         }
     }
     public enum Expandable<Value: Hashable & Sendable & JSON.Coded>: Hashable, Sendable, JSON.Coded {
         case id(String)
-        indirect case object(Value)
+        case object(Lettermint.Indirect<Value>)
         public static var coder: Lettermint.Alternatives<Self> {
             .init(
-                read: { (json: JSON) throws(JSON.Error) in json.isString ? .id(try String.coder.parse(json: json)) : .object(try Value.coder.parse(json: json)) },
+                read: { (json: JSON) throws(JSON.Error) in json.isString ? .id(try String.coder.parse(json: json)) : .object(.init(try Value.coder.parse(json: json))) },
                 write: { (value: Self) throws(JSON.Error) in
                     switch value {
                     case .id(let id): .string(id)
-                    case .object(let value): try Value.coder.json(value)
+                    case .object(let object): try Value.coder.json(object.value)
                     }
                 }
             )
         }
+    }
+    public struct Joined<Element: Hashable & Sendable & Form.Coded>: Hashable, Sendable, ExpressibleByArrayLiteral {
+        public var elements: [Element]
+        public init(_ elements: [Element]) { self.elements = elements }
+        public init(arrayLiteral elements: Element...) { self.elements = elements }
     }
     public enum Change<Value: Hashable & Sendable>: Hashable, Sendable {
         case removed
@@ -76,6 +83,31 @@ extension Lettermint.Choices: Form.Coding {
     public typealias Failure = Form.Error
     public func parse(_ input: inout Form.Node) throws(Form.Error) -> Output { try read(input) }
     public func serialize(_ output: borrowing Output, into buffer: inout Form.Node) throws(Form.Error) { try write(copy output, &buffer) }
+}
+extension Lettermint.Joined: Form.Coded {
+    public static var fields: Lettermint.Choices<Self> {
+        .init(
+            read: { (node: Form.Node) throws(Form.Error) in
+                guard case .value(let text) = node else { throw .shape(path: [], expected: "a list joined by commas") }
+                var elements: [Element] = []
+                for part in text.split(separator: ",") {
+                    var node = Form.Node.value(String(part))
+                    elements.append(try Element.fields.parse(&node))
+                }
+                return Self(elements)
+            },
+            write: { (value: Self, node: inout Form.Node) throws(Form.Error) in
+                var texts: [String] = []
+                for element in value.elements {
+                    var written = Form.Node.empty
+                    try Element.fields.serialize(element, into: &written)
+                    guard case .value(let text) = written else { throw .shape(path: [], expected: "a single value") }
+                    texts.append(text)
+                }
+                node = texts.isEmpty ? .empty : .value(texts.joined(separator: ","))
+            }
+        )
+    }
 }
 extension Lettermint.Change: Form.Coded where Value: Form.Coded {
     public static var fields: Lettermint.Choices<Self> {

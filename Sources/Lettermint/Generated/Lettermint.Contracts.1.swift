@@ -1,4 +1,9 @@
+import Coder_Macros
+public import Form
+public import Form_Macros
 public import HTTP
+public import HTTP_Router
+public import HTTP_Router_Form
 public import HTTP_Router_Interface
 public import HTTP_Router_JSON
 import IETF_RFC_9110
@@ -9,7 +14,10 @@ extension Lettermint.API.Send {
     @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
     public struct Batch: Batch.Interface, Sendable {
         public protocol Interface {
-            func create(_ request: [Lettermint.SendBatchMailItem]) async throws(Lettermint.Failure) -> [Lettermint.API.Send.Batch.Reply.Create]
+            func create(
+                _ headers: Lettermint.API.Send.Batch.Request.CreateHeaders,
+                _ request: [Lettermint.SendBatchMailItem]
+            ) async throws(Lettermint.Failure) -> [Lettermint.API.Send.Batch.Reply.Create]
         }
     }
 }
@@ -21,7 +29,44 @@ extension Lettermint.API.Send.Batch.Create: HTTP.Operation {
     public static var route: HTTP.Route<Input> {
         .post
         "v1/send/batch"
+        HTTP.Header.record(Lettermint.API.Send.Batch.Request.CreateHeaders.self)
         HTTP.Body.json([Lettermint.SendBatchMailItem].self)
+    }
+}
+
+extension Lettermint.API.Send.Batch {
+    public enum Request {}
+}
+
+extension Lettermint.API.Send.Batch.Request {
+    public struct CreateHeaders: Hashable, Sendable, HTTP.Header.Record {
+        public var idempotencyKey: String?
+
+        public init(idempotencyKey: String? = nil) {
+            self.idempotencyKey = idempotencyKey
+        }
+
+        public static var names: [String] { ["Idempotency-Key"] }
+        public static var lists: [String] { [] }
+        public static var prefixes: [String] { [] }
+
+        public init(values: Values, prefixed: [String: [String: String]]) {
+            self.init(idempotencyKey: values.idempotencyKey)
+        }
+
+        public var values: Values { .init(idempotencyKey: idempotencyKey) }
+
+        public var prefixed: [String: [String: String]] { [:] }
+
+        @Form(keys: .snake, arrays: .repeated)
+        public struct Values: Hashable, Sendable, Form.Coded {
+            @Named("Idempotency-Key")
+            public var idempotencyKey: String?
+
+            public init(idempotencyKey: String? = nil) {
+                self.idempotencyKey = idempotencyKey
+            }
+        }
     }
 }
 

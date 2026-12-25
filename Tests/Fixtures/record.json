@@ -6,11 +6,15 @@
   },
   "nested": [
     "Lettermint.API.Send.Batch.Reply.Create",
+    "Lettermint.API.Send.Batch.Request.CreateHeaders",
+    "Lettermint.API.Send.Batch.Request.CreateHeaders.Values",
     "Lettermint.API.Send.Reply.Create",
     "Lettermint.API.Send.Request.Create",
     "Lettermint.API.Send.Request.Create.SandboxResult",
     "Lettermint.API.Send.Request.Create.Settings",
     "Lettermint.API.Send.Request.Create.Settings.Tls",
+    "Lettermint.API.Send.Request.CreateHeaders",
+    "Lettermint.API.Send.Request.CreateHeaders.Values",
     "Lettermint.PendingSendMailResponse.SandboxResult",
     "Lettermint.ScheduledSendMailResponse.SandboxResult",
     "Lettermint.SendBatchMailItem.SandboxResult",
@@ -19,8 +23,8 @@
   ],
   "operations": {
     "GET /ping": "ping.get()",
-    "POST /send": "send.create(_:)",
-    "POST /send/batch": "send.batch.create(_:)"
+    "POST /send": "send.create(_:_:)",
+    "POST /send/batch": "send.batch.create(_:_:)"
   },
   "types": {
     "MessageAttachmentInput": "MessageAttachmentInput",

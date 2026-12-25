@@ -17,7 +17,7 @@ extension Lettermint.API.Laws {
 
     private static func refusal(of message: Lettermint.API.Send.Request.Create, by lettermint: Lettermint.API) async -> Lettermint.Failure? {
         do throws(Lettermint.Failure) {
-            _ = try await lettermint.send.create(message)
+            _ = try await lettermint.send.create(.init(), message)
             return nil
         } catch {
             return error

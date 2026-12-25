@@ -2,6 +2,7 @@ import Byte
 import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
+import IETF_RFC_4648
 import IETF_RFC_5322
 import IETF_RFC_9110
 import Interface
@@ -26,11 +27,11 @@ extension Lettermint.API.Test.Unit {
 
     @Test
     func `a send is printed as a POST of the message as JSON`() throws {
-        let request = try Lettermint.API.router.request(for: .send(.create(Self.message)))
+        let request = try Lettermint.API.router.request(for: .send(.create(.init(), Self.message)))
 
         #expect(request.method == .post)
         #expect(request.target.reference == "/v1/send")
-        #expect(try Lettermint.API.Laws.reads(.send(.create(Self.message))))
+        #expect(try Lettermint.API.Laws.reads(.send(.create(.init(), Self.message))))
         #expect(
             Swift::String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
                 == #"{"from":"sender@example.com","to":["person@example.com"],"subject":"Code: 1234","reply_to":["help@example.com"],"text":"Hello."}"#
@@ -40,13 +41,30 @@ extension Lettermint.API.Test.Unit {
     @Test
     func `an attachment is printed as its file name and the Base64 text of its content`() throws {
         var message = Self.message
-        message.attachments = [Lettermint.MessageAttachmentInput(filename: "note.txt", content: "Zm8=")]
-        let request = try Lettermint.API.router.request(for: .send(.create(message)))
+        message.attachments = [Lettermint.MessageAttachmentInput(filename: "note.txt", content: .init(bytes: "fo".utf8.map(Byte.init(bitPattern:))))]
+        let request = try Lettermint.API.router.request(for: .send(.create(.init(), message)))
 
-        #expect(try Lettermint.API.Laws.reads(.send(.create(message))))
+        #expect(try Lettermint.API.Laws.reads(.send(.create(.init(), message))))
         #expect(
             Swift::String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
                 == #"{"from":"sender@example.com","to":["person@example.com"],"subject":"Code: 1234","reply_to":["help@example.com"],"text":"Hello.","attachments":[{"filename":"note.txt","content":"Zm8="}]}"#
+        )
+    }
+
+    @Test
+    func `a batch carries the Base64 text of an attachment's bytes`() throws {
+        let item = Lettermint.SendBatchMailItem(
+            from: "sender@example.com",
+            to: ["person@example.com"],
+            subject: "Code: 1234",
+            attachments: [Lettermint.MessageAttachmentInput(filename: "note.txt", content: .init(bytes: "fo".utf8.map(Byte.init(bitPattern:))))]
+        )
+        let request = try Lettermint.API.router.request(for: .send(.batch(.create(.init(), [item]))))
+
+        #expect(request.target.reference == "/v1/send/batch")
+        #expect(
+            Swift::String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+                == #"[{"from":"sender@example.com","to":["person@example.com"],"subject":"Code: 1234","attachments":[{"filename":"note.txt","content":"Zm8="}]}]"#
         )
     }
 
@@ -54,7 +72,7 @@ extension Lettermint.API.Test.Unit {
     func `a refusal is the status Lettermint answered`() async {
         let lettermint = Lettermint.API(sending: { _ in HTTP.Router.Response(status: .unprocessableContent) })
 
-        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) { _ = try await lettermint.send.create(Self.message) }
+        await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) { _ = try await lettermint.send.create(.init(), Self.message) }
     }
 }
 
@@ -66,7 +84,7 @@ extension Lettermint.API.Test.Integration {
         let sent = Interface::Interface.Recording<Lettermint.API.Send.Request.Create>()
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
 
-        _ = try await lettermint.send.create(Self.message)
+        _ = try await lettermint.send.create(.init(), Self.message)
 
         #expect(sent.calls == [Self.message])
     }
@@ -77,7 +95,7 @@ extension Lettermint.API.Test.Integration {
         let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(sent)))
 
         await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: nil)) {
-            _ = try await lettermint.send.create(Lettermint.API.Send.Request.Create(from: "sender@example.com", to: [], subject: "Code: 1234", text: "Hello."))
+            _ = try await lettermint.send.create(.init(), Lettermint.API.Send.Request.Create(from: "sender@example.com", to: [], subject: "Code: 1234", text: "Hello."))
         }
         #expect(sent.isEmpty)
     }
@@ -95,9 +113,9 @@ extension Lettermint.API.Test.Integration {
         let recording = Interface::Interface.Recording<Lettermint.API.Call>()
         let lettermint = Lettermint.API(answering: Interface::Interface.Recorded(Lettermint.API.holding(Interface::Interface.Recording()), in: recording))
 
-        _ = try await lettermint.send.create(Self.message)
+        _ = try await lettermint.send.create(.init(), Self.message)
 
-        #expect(recording.calls == [.send(.create(Self.message))])
+        #expect(recording.calls == [.send(.create(.init(), Self.message))])
     }
 }
 
@@ -114,7 +132,7 @@ extension Lettermint.API.Test.Unit {
             HTTP.Router.Response(status: .accepted, headers: [], content: body.utf8.map(Byte.init(bitPattern:)))
         })
 
-        switch try await lettermint.send.create(Self.message) {
+        switch try await lettermint.send.create(.init(), Self.message) {
         case .pendingSendMailResponse(let reply): #expect(reply.status == status)
         case .scheduledSendMailResponse(let reply): #expect(reply.status == status)
         case .other: Issue.record("the reply was not read")
@@ -135,7 +153,7 @@ extension Lettermint.API.Test.Unit {
         })
 
         await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: "no sender")) {
-            try await lettermint.send.create(Self.message)
+            try await lettermint.send.create(.init(), Self.message)
         }
     }
 

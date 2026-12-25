@@ -26,7 +26,7 @@
                 let chunk = Array(batch[start..<min(start + limit, batch.count)])
                 start += limit
                 do throws(Lettermint.Failure) {
-                    let replies = try await api.send.batch.create(chunk.map(\.message))
+                    let replies = try await api.send.batch.create(.init(), chunk.map(\.message))
                     for (offset, entry) in chunk.enumerated() {
                         guard offset < replies.count else {
                             results[entry.index] = .failure(.refused(reason: nil))
