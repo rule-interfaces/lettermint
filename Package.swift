@@ -13,6 +13,7 @@ let package = Package(
     ],
     products: [
         .library(name: "Lettermint", targets: ["Lettermint"]),
+        .library(name: "Lettermint Types", targets: ["Lettermint Types"]),
         .library(name: "Lettermint HTTP Client", targets: ["Lettermint HTTP Client"]),
         .library(name: "Lettermint Sender", targets: ["Lettermint Sender"]),
         .library(name: "Lettermint Test Support", targets: ["Lettermint Test Support"]),
@@ -20,7 +21,7 @@ let package = Package(
     traits: [
         .trait(name: "HTTPClient", description: "Lettermint HTTP Client: the origin and the token header over http-client"),
         .trait(name: "Mail", description: "Lettermint Sender: a Mail.Sender of mail over the interface", enabledTraits: ["HTTPClient"]),
-        .trait(name: "Generator", description: "Lettermint Generator: writes Sources/Lettermint/Generated from the pinned description"),
+        .trait(name: "Generator", description: "Lettermint Generator: writes the Generated folders from the pinned description"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
@@ -49,25 +50,37 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "Lettermint",
+            name: "Lettermint Types",
             dependencies: [
-                .product(name: "Interface", package: "interface"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "HTTP Router", package: "http-router"),
                 .product(name: "HTTP Router Interface", package: "http-router"),
-                .product(name: "HTTP Router Form", package: "http-router"),
-                .product(name: "HTTP Router JSON", package: "http-router"),
-                .product(name: "HTTP Router Reply", package: "http-router"),
-                .product(name: "JSON", package: "json"),
-                .product(name: "JSON Macros", package: "json"),
-                .product(name: "JSON IETF RFC 4648", package: "json"),
-                .product(name: "Form", package: "form"),
-                .product(name: "Form Macros", package: "form"),
-                .product(name: "Coder", package: "coder"),
-                .product(name: "Coder Macros", package: "coder"),
                 .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "Byte", package: "byte"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "JSON IETF RFC 4648", package: "json"),
+                .product(name: "JSON Macros", package: "json"),
+            ]
+        ),
+        .target(
+            name: "Lettermint",
+            dependencies: [
+                .target(name: "Lettermint Types"),
+                .product(name: "Coder Macros", package: "coder"),
+                .product(name: "Form", package: "form"),
+                .product(name: "Form Macros", package: "form"),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "HTTP Router", package: "http-router"),
+                .product(name: "HTTP Router Form", package: "http-router"),
+                .product(name: "HTTP Router Interface", package: "http-router"),
+                .product(name: "HTTP Router JSON", package: "http-router"),
+                .product(name: "HTTP Router Reply", package: "http-router"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Interface", package: "interface"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "JSON Macros", package: "json"),
             ]
         ),
         .target(
@@ -94,6 +107,8 @@ let package = Package(
                 .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["Mail"])),
                 .product(name: "HTTP Client Interface", package: "http-client", condition: .when(traits: ["Mail"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Mail"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Mail"])),
+                .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["Mail"])),
             ]
         ),
         .target(
@@ -136,6 +151,7 @@ let package = Package(
                 .product(name: "Mail", package: "mail", condition: .when(traits: ["Mail"])),
                 .product(name: "Email", package: "email", condition: .when(traits: ["Mail"])),
                 .product(name: "HTTP", package: "http"),
+                .product(name: "HTTP Router", package: "http-router"),
                 .product(name: "HTTP Client", package: "http-client"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),

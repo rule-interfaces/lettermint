@@ -13,12 +13,12 @@ extension Lettermint.API {
                         throw .refused(.unprocessableContent, reason: nil)
                     }
                     sent.record(input.request)
-                    return .pendingSendMailResponse(.init(messageId: "held", status: "pending"))
+                    return .pendingSendMailResponse(.init(messageId: "held"))
                 },
                 batch: Lettermint.API.Send.Batch(create: { input throws(Lettermint.Failure) in
                     guard input.request.count <= 500 else { throw .refused(.unprocessableContent, reason: nil) }
                     for message in input.request { batched.record(message) }
-                    return input.request.map { _ in .pendingSendMailResponse(.init(messageId: "held", status: "pending")) }
+                    return input.request.map { _ in .pendingSendMailResponse(.init(messageId: "held")) }
                 })
             ),
             ping: Lettermint.API.Ping(get: { _ throws(Lettermint.Failure) in "pong" })

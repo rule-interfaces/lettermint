@@ -1,1 +1,1 @@
-{"namespace": "Lettermint", "oneModule": true, "omitted": ["x-lettermint-token"], "formats": {"MessageAttachmentInput": {"content": "byte"}}}
+{"namespace": "Lettermint", "omitted": ["x-lettermint-token"], "formats": {"MessageAttachmentInput": {"content": "byte"}}}

@@ -65,31 +65,76 @@ extension Lettermint {
     }
 }
 
-extension Lettermint.SendBatchMailItem.Settings {
-    public enum Tls: Hashable, Sendable, JSON.Coded, RawRepresentable {
-        case opportunistic
-        case enforced
-        case other(String)
-        public init(rawValue: String) {
-            self =
-                switch rawValue {
-                case "opportunistic": .opportunistic
-                case "enforced": .enforced
-                default: .other(rawValue)
-                }
-        }
-        public var rawValue: String {
-            switch self {
-            case .opportunistic: "opportunistic"
-            case .enforced: "enforced"
-            case .other(let value): value
+extension Lettermint.SendBatchMailItem.SandboxResult {
+    public init(rawValue: String) {
+        self =
+            switch rawValue {
+            case "delivered": .delivered
+            case "hard_bounced": .hardBounced
+            case "soft_bounced": .softBounced
+            case "deferred": .deferred
+            case "failed": .failed
+            case "suppressed": .suppressed
+            case "spam_complaint": .spamComplaint
+            case "auto_replied": .autoReplied
+            case "opened": .opened
+            case "clicked": .clicked
+            case "unsubscribed": .unsubscribed
+            default: .other(rawValue)
             }
+    }
+
+    public var rawValue: String { description }
+
+    public var description: String {
+        switch self {
+        case .delivered: "delivered"
+        case .hardBounced: "hard_bounced"
+        case .softBounced: "soft_bounced"
+        case .deferred: "deferred"
+        case .failed: "failed"
+        case .suppressed: "suppressed"
+        case .spamComplaint: "spam_complaint"
+        case .autoReplied: "auto_replied"
+        case .opened: "opened"
+        case .clicked: "clicked"
+        case .unsubscribed: "unsubscribed"
+        case .other(let value): value
         }
     }
 }
 
+extension Lettermint.SendBatchMailItem.Settings.Tls {
+    public init(rawValue: String) {
+        self =
+            switch rawValue {
+            case "opportunistic": .opportunistic
+            case "enforced": .enforced
+            default: .other(rawValue)
+            }
+    }
+
+    public var rawValue: String { description }
+
+    public var description: String {
+        switch self {
+        case .opportunistic: "opportunistic"
+        case .enforced: "enforced"
+        case .other(let value): value
+        }
+    }
+}
+
+extension Lettermint.SendBatchMailItem.Settings {
+    public enum Tls: Hashable, Sendable, JSON.Coded, RawRepresentable, CustomStringConvertible {
+        case opportunistic
+        case enforced
+        case other(String)
+    }
+}
+
 extension Lettermint.SendBatchMailItem {
-    public enum SandboxResult: Hashable, Sendable, JSON.Coded, RawRepresentable {
+    public enum SandboxResult: Hashable, Sendable, JSON.Coded, RawRepresentable, CustomStringConvertible {
         case delivered
         case hardBounced
         case softBounced
@@ -102,39 +147,6 @@ extension Lettermint.SendBatchMailItem {
         case clicked
         case unsubscribed
         case other(String)
-        public init(rawValue: String) {
-            self =
-                switch rawValue {
-                case "delivered": .delivered
-                case "hard_bounced": .hardBounced
-                case "soft_bounced": .softBounced
-                case "deferred": .deferred
-                case "failed": .failed
-                case "suppressed": .suppressed
-                case "spam_complaint": .spamComplaint
-                case "auto_replied": .autoReplied
-                case "opened": .opened
-                case "clicked": .clicked
-                case "unsubscribed": .unsubscribed
-                default: .other(rawValue)
-                }
-        }
-        public var rawValue: String {
-            switch self {
-            case .delivered: "delivered"
-            case .hardBounced: "hard_bounced"
-            case .softBounced: "soft_bounced"
-            case .deferred: "deferred"
-            case .failed: "failed"
-            case .suppressed: "suppressed"
-            case .spamComplaint: "spam_complaint"
-            case .autoReplied: "auto_replied"
-            case .opened: "opened"
-            case .clicked: "clicked"
-            case .unsubscribed: "unsubscribed"
-            case .other(let value): value
-            }
-        }
     }
 }
 

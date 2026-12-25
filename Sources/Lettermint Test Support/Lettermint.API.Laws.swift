@@ -1,7 +1,6 @@
 public import Lettermint
 
 extension Lettermint.API {
-    @frozen
     public enum Laws {}
 }
 

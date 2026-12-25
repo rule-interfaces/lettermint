@@ -133,8 +133,8 @@ extension Lettermint.API.Test.Unit {
         })
 
         switch try await lettermint.send.create(.init(), Self.message) {
-        case .pendingSendMailResponse(let reply): #expect(reply.status == status)
-        case .scheduledSendMailResponse(let reply): #expect(reply.status == status)
+        case .pendingSendMailResponse(let reply): #expect("\(reply.status)" == status)
+        case .scheduledSendMailResponse(let reply): #expect("\(reply.status)" == status)
         case .other: Issue.record("the reply was not read")
         }
     }
@@ -155,6 +155,15 @@ extension Lettermint.API.Test.Unit {
         await #expect(throws: Lettermint.Failure.refused(.unprocessableContent, reason: "no sender")) {
             try await lettermint.send.create(.init(), Self.message)
         }
+    }
+
+    @Test
+    func `a refusal is written with its reason as Lettermint's message`() throws {
+        var response = HTTP.Router.Response(status: .ok, headers: [], content: nil)
+        try Lettermint.Failure.refusal.serialize(.refused(.unprocessableContent, reason: "no sender"), into: &response)
+
+        #expect(response.status == .unprocessableContent)
+        #expect(Swift::String(decoding: (response.content ?? []).map(\.bitPattern), as: UTF8.self) == #"{"message":"no sender"}"#)
     }
 
     @Test(.timeLimit(.minutes(1)))

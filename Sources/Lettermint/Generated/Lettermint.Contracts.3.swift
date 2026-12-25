@@ -3,9 +3,10 @@ public import HTTP_Router_Interface
 public import HTTP_Router_Reply
 import IETF_RFC_9110
 public import Interface
+public import Lettermint_Types
 
-extension Lettermint.API {
-    @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+extension LettermintContracts.API {
+    @Interface(.concrete, inputConformances: ["Swift.Hashable", "Swift.Sendable"])
     public struct Ping: Ping.Interface, Sendable {
         public protocol Interface {
             func get() async throws(Lettermint.Failure) -> String
@@ -13,9 +14,9 @@ extension Lettermint.API {
     }
 }
 
-extension Lettermint.API.Ping: HTTP.Interface {}
+extension LettermintContracts.API.Ping: HTTP.Interface {}
 
-extension Lettermint.API.Ping.Get: HTTP.Operation {
+extension LettermintContracts.API.Ping.Get: HTTP.Operation {
     @HTTP.Route<Input>.Builder
     public static var route: HTTP.Route<Input> {
         .get

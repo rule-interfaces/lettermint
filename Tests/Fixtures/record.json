@@ -16,7 +16,9 @@
     "Lettermint.API.Send.Request.CreateHeaders",
     "Lettermint.API.Send.Request.CreateHeaders.Values",
     "Lettermint.PendingSendMailResponse.SandboxResult",
+    "Lettermint.PendingSendMailResponse.Status",
     "Lettermint.ScheduledSendMailResponse.SandboxResult",
+    "Lettermint.ScheduledSendMailResponse.Status",
     "Lettermint.SendBatchMailItem.SandboxResult",
     "Lettermint.SendBatchMailItem.Settings",
     "Lettermint.SendBatchMailItem.Settings.Tls"
