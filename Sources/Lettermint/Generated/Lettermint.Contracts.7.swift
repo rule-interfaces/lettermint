@@ -2,8 +2,12 @@ public import Lettermint_Types
 
 extension Lettermint.Path.Send {
     public struct Batch: Sendable {
-        let contract: LettermintContracts.API
+        package let contract: LettermintContracts.API
     }
+}
+
+extension Lettermint.Path.Send {
+    public var batch: Lettermint.Path.Send.Batch { .init(contract: contract) }
 }
 
 extension Lettermint.Path.Send.Batch {
