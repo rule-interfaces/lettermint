@@ -4,6 +4,82 @@
     "POST /send": "send.create",
     "POST /send/batch": "send.batch.create"
   },
+  "cases": {
+    "Lettermint.API.Send.Batch.Reply.Create": {
+      "PendingSendMailResponse": "pendingSendMailResponse",
+      "ScheduledSendMailResponse": "scheduledSendMailResponse"
+    },
+    "Lettermint.API.Send.Reply.Create": {
+      "PendingSendMailResponse": "pendingSendMailResponse",
+      "ScheduledSendMailResponse": "scheduledSendMailResponse"
+    },
+    "Lettermint.API.Send.Request.Create.SandboxResult": {
+      "auto_replied": "autoReplied",
+      "clicked": "clicked",
+      "deferred": "deferred",
+      "delivered": "delivered",
+      "failed": "failed",
+      "hard_bounced": "hardBounced",
+      "opened": "opened",
+      "soft_bounced": "softBounced",
+      "spam_complaint": "spamComplaint",
+      "suppressed": "suppressed",
+      "unsubscribed": "unsubscribed"
+    },
+    "Lettermint.API.Send.Request.Create.Settings.Tls": {
+      "enforced": "enforced",
+      "opportunistic": "opportunistic"
+    },
+    "Lettermint.PendingSendMailResponse.SandboxResult": {
+      "auto_replied": "autoReplied",
+      "clicked": "clicked",
+      "deferred": "deferred",
+      "delivered": "delivered",
+      "failed": "failed",
+      "hard_bounced": "hardBounced",
+      "opened": "opened",
+      "soft_bounced": "softBounced",
+      "spam_complaint": "spamComplaint",
+      "suppressed": "suppressed",
+      "unsubscribed": "unsubscribed"
+    },
+    "Lettermint.PendingSendMailResponse.Status": {
+      "pending": "pending"
+    },
+    "Lettermint.ScheduledSendMailResponse.SandboxResult": {
+      "auto_replied": "autoReplied",
+      "clicked": "clicked",
+      "deferred": "deferred",
+      "delivered": "delivered",
+      "failed": "failed",
+      "hard_bounced": "hardBounced",
+      "opened": "opened",
+      "soft_bounced": "softBounced",
+      "spam_complaint": "spamComplaint",
+      "suppressed": "suppressed",
+      "unsubscribed": "unsubscribed"
+    },
+    "Lettermint.ScheduledSendMailResponse.Status": {
+      "scheduled": "scheduled"
+    },
+    "Lettermint.SendBatchMailItem.SandboxResult": {
+      "auto_replied": "autoReplied",
+      "clicked": "clicked",
+      "deferred": "deferred",
+      "delivered": "delivered",
+      "failed": "failed",
+      "hard_bounced": "hardBounced",
+      "opened": "opened",
+      "soft_bounced": "softBounced",
+      "spam_complaint": "spamComplaint",
+      "suppressed": "suppressed",
+      "unsubscribed": "unsubscribed"
+    },
+    "Lettermint.SendBatchMailItem.Settings.Tls": {
+      "enforced": "enforced",
+      "opportunistic": "opportunistic"
+    }
+  },
   "nested": [
     "Lettermint.API.Send.Batch.Reply.Create",
     "Lettermint.API.Send.Batch.Request.CreateHeaders",

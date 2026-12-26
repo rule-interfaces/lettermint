@@ -89,6 +89,17 @@ extension Lettermint.API.Test.Integration {
         #expect(sent.calls == [Self.message])
     }
 
+    @Test
+    func `the served router reads a batch and keeps each message of it`() async throws {
+        let batched = Interface::Interface.Recording<Lettermint.SendBatchMailItem>()
+        let lettermint = Lettermint.API(sending: Lettermint.API.served(.holding(Interface::Interface.Recording(), batched: batched)))
+        let item = Lettermint.SendBatchMailItem(from: "sender@example.com", to: ["person@example.com"], subject: "Code: 1234", text: "Hello.")
+
+        _ = try await lettermint.send.batch.create(.init(), [item])
+
+        #expect(batched.calls == [item])
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func `the fake refuses a message without a recipient and keeps nothing`() async {
         let sent = Interface::Interface.Recording<Lettermint.API.Send.Request.Create>()
