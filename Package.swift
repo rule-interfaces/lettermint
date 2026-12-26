@@ -125,22 +125,36 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "Lettermint Tests",
+            name: "Lettermint HTTP Client Tests",
             dependencies: [
                 .target(name: "Lettermint"),
                 .target(name: "Lettermint HTTP Client"),
                 .target(name: "Lettermint Test Support"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "HTTP Client", package: "http-client"),
+                .product(name: "HTTP Client Interface", package: "http-client"),
+                .product(name: "HTTP Router", package: "http-router"),
+                .product(name: "HTTP Router Interface", package: "http-router"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Interface Test Support", package: "interface"),
+            ]
+        ),
+        .testTarget(
+            name: "Lettermint Test Support Tests",
+            dependencies: [
+                .target(name: "Lettermint"),
+                .target(name: "Lettermint Test Support"),
+                .product(name: "Byte", package: "byte"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "HTTP Router", package: "http-router"),
                 .product(name: "HTTP Router Interface", package: "http-router"),
-                .product(name: "HTTP Client", package: "http-client"),
-                .product(name: "HTTP Client Interface", package: "http-client"),
-                .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
                 .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Interface", package: "interface"),
+                .product(name: "Interface Test Support", package: "interface"),
             ]
         ),
         .testTarget(

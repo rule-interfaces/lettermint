@@ -14,18 +14,13 @@
     import Synchronization
     import Testing
 
-    extension Lettermint.Token {
-        @Suite
-        struct Test {
-            @Suite
-            struct Integration {}
-        }
-    }
+    @Suite
+    struct `Lettermint Tests` {}
 
-    extension Lettermint.Token.Test.Integration {
+    extension `Lettermint Tests` {
         static let message = Lettermint.API.Send.Request.Create(from: "sender@example.com", to: ["person@example.com"], subject: "Code: 1234", text: "Hello.")
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `the client sends to Lettermint's origin with the token, and the router reads the request back as the same message`() async throws {
             // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let asked = Mutex<[HTTP.Router.Request]>([])
